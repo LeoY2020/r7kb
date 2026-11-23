@@ -1,14 +1,17 @@
 {
+  "folders": [],
   "resources": [
     {
-      "id": "testfile",
+      "id": "这是一个测试文件",
       "title": "这是一个测试文件",
-      "subject": "test",
       "type": "doc",
       "href": "/resources/这是一个测试文件.txt",
-      "size": "0 KB",
-      "updatedAt": "2026-11-07",
-      "description": "测试文件"
+      "size": "6 B",
+      "updatedAt": "2026-11-23",
+      "description": "test",
+      "tags": [
+        "测试"
+      ]
     }
   ]
 }
