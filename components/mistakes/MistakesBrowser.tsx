@@ -7,6 +7,7 @@ import EmptyState from '@/components/site/EmptyState';
 import Icon from '@/components/site/Icon';
 import ImportDialog from '@/components/mistakes/ImportDialog';
 import MistakeForm from '@/components/mistakes/MistakeForm';
+import PrintDialog from '@/components/mistakes/PrintDialog';
 import { useMistakes } from '@/components/mistakes/MistakesProvider';
 import {
   collectFieldValues,
@@ -153,6 +154,7 @@ export function MistakesBrowser() {
   const [forming, setForming] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [notice, setNotice] = useState('');
 
   const subjects = useMemo(() => collectFieldValues(mistakes, 'subject'), [mistakes]);
@@ -317,6 +319,15 @@ export function MistakesBrowser() {
           <Icon name="upload" size={13} />
           导入错题
         </button>
+        <button
+          type="button"
+          onClick={() => setPrintOpen(true)}
+          className="btn-secondary h-8 px-3 text-[12px]"
+          disabled={filtered.length === 0}
+        >
+          <Icon name="notebook" size={13} />
+          打印错题
+        </button>
         {mistakes.length > 0 ? (
           <button
             type="button"
@@ -346,6 +357,8 @@ export function MistakesBrowser() {
       ) : null}
 
       <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} onImported={handleImported} />
+
+      {printOpen ? <PrintDialog mistakes={filtered} onClose={() => setPrintOpen(false)} /> : null}
 
       {showForm ? (
         <div className="mt-5">
