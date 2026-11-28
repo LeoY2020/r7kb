@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/site/Icon';
 import { formatDateTime, type Mistake } from '@/lib/mistakes';
 
@@ -20,6 +20,125 @@ const fontStack = (name: string, fallback: string) => {
   const clean = name.replace(/["'<>]/g, '').trim();
   return clean ? `"${clean}", ${fallback}` : fallback;
 };
+
+function FontPicker({
+  label,
+  value,
+  onChange,
+  fonts,
+  fontState,
+  onLoad,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  fonts: string[];
+  fontState: FontState;
+  onLoad: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const keyword = filter.trim().toLowerCase();
+  const list = keyword
+    ? fonts.filter((font) => font.toLowerCase().includes(keyword))
+    : fonts;
+
+  const openList = () => {
+    setOpen(true);
+    setFilter('');
+    if (fonts.length === 0) onLoad();
+  };
+
+  return (
+    <div ref={wrapRef}>
+      <span className="text-[11.5px] text-ink-faint">{label}</span>
+      <div className="relative mt-1">
+        <input
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setFilter(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setOpen(true);
+            setFilter('');
+          }}
+          placeholder="选择或输入字体名"
+          className="h-9 w-full rounded-xl border border-line bg-surface pl-3 pr-10 text-[13px] text-ink outline-none focus:border-accent"
+          style={{ fontFamily: value ? `"${value}", serif` : undefined }}
+        />
+        <button
+          type="button"
+          aria-label={`展开${label}列表`}
+          aria-expanded={open}
+          onClick={() => {
+            if (open) setOpen(false);
+            else openList();
+          }}
+          onMouseDown={(event) => event.preventDefault()}
+          className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-ink-faint transition-colors hover:bg-elevated hover:text-ink"
+        >
+          <Icon name="chevronDown" size={13} className={open ? 'rotate-180' : ''} />
+        </button>
+      </div>
+
+      {open ? (
+        <div className="mt-1 max-h-44 overflow-y-auto rounded-xl border border-line bg-surface shadow-soft">
+          {fontState === 'loading' ? (
+            <p className="px-3 py-2 text-[11.5px] text-ink-faint">正在读取本机字体…</p>
+          ) : null}
+          {list.slice(0, 300).map((font) => (
+            <button
+              key={font}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                onChange(font);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12.5px] transition-colors hover:bg-elevated ${
+                font === value ? 'text-accent' : 'text-ink'
+              }`}
+            >
+              <span className="truncate" style={{ fontFamily: `"${font}", serif` }}>
+                {font}
+              </span>
+              {font === value ? <Icon name="check" size={12} /> : null}
+            </button>
+          ))}
+          {list.length === 0 && fontState !== 'loading' ? (
+            <div className="px-3 py-2.5">
+              <p className="text-[11.5px] text-ink-faint">
+                {fonts.length === 0
+                  ? '还没有读取本机字体；也可以直接在上面的输入框手写字体名。'
+                  : '没有匹配的字体。'}
+              </p>
+              <button
+                type="button"
+                onClick={onLoad}
+                className="btn-secondary mt-2 h-7 px-2.5 text-[11.5px]"
+              >
+                读取本机字体
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function buildPrintHtml({
   mistakes,
@@ -309,35 +428,23 @@ export function PrintDialog({ mistakes, onClose }: { mistakes: Mistake[]; onClos
             </div>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-[11.5px] text-ink-faint">题目字体</span>
-                <input
-                  value={stemFont}
-                  onChange={(event) => setStemFont(event.target.value)}
-                  list="mistake-font-options"
-                  placeholder="如：宋体"
-                  className="mt-1 h-9 w-full rounded-xl border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent"
-                  style={{ fontFamily: stemFont ? `"${stemFont}", serif` : undefined }}
-                />
-              </label>
-              <label className="block">
-                <span className="text-[11.5px] text-ink-faint">解析字体</span>
-                <input
-                  value={explainFont}
-                  onChange={(event) => setExplainFont(event.target.value)}
-                  list="mistake-font-options"
-                  placeholder="如：楷体"
-                  className="mt-1 h-9 w-full rounded-xl border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent"
-                  style={{ fontFamily: explainFont ? `"${explainFont}", serif` : undefined }}
-                />
-              </label>
+              <FontPicker
+                label="题目字体"
+                value={stemFont}
+                onChange={setStemFont}
+                fonts={sortedFonts}
+                fontState={fontState}
+                onLoad={readLocalFonts}
+              />
+              <FontPicker
+                label="解析字体"
+                value={explainFont}
+                onChange={setExplainFont}
+                fonts={sortedFonts}
+                fontState={fontState}
+                onLoad={readLocalFonts}
+              />
             </div>
-
-            <datalist id="mistake-font-options">
-              {sortedFonts.map((font) => (
-                <option key={font} value={font} />
-              ))}
-            </datalist>
 
             <p className="mt-2 text-[11px] text-ink-faint">
               {fontState === 'ready'
