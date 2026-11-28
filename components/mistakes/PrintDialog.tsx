@@ -157,6 +157,12 @@ function buildPrintHtml({
   const explain = fontStack(explainFont, '"Kaiti SC", "KaiTi", serif');
   const printedAt = new Date().toLocaleString('zh-CN', { hour12: false });
 
+  const headerHtml = `<header class="doc-head">
+  <h1>错题本</h1>
+  <p class="sub">共 ${mistakes.length} 道 · 打印于 ${escapeHtml(printedAt)}${withAnswer ? ' · 含答案' : ''}${withExplanation ? ' · 含解析' : ''}</p>
+</header>`;
+
+  /* 标题直接放进第一题内部，保证标题和第一题永远同页 */
   const itemHtmls = mistakes
     .map((mistake, index) => {
       const meta = [
@@ -176,23 +182,14 @@ function buildPrintHtml({
           ? `<div class="block"><p class="label">解析</p><p class="explain">${escapeHtml(mistake.explanation)}</p></div>`
           : '';
 
-      return `<section class="item">
+      return `<section class="item${index === 0 ? ' first' : ''}">
+  ${index === 0 ? headerHtml : ''}
   <p class="no">第 ${index + 1} 题${meta ? ` <span class="meta-inline">${meta}</span>` : ''}</p>
   <div class="stem">${escapeHtml(mistake.stem)}</div>
   ${answer}
   ${explanation}
 </section>`;
     });
-
-  const headerHtml = `<header>
-  <h1>错题本</h1>
-  <p class="sub">共 ${mistakes.length} 道 · 打印于 ${escapeHtml(printedAt)}${withAnswer ? ' · 含答案' : ''}${withExplanation ? ' · 含解析' : ''}</p>
-</header>`;
-
-  /* 标题与第一题绑在一起，避免标题单独留在上一页 */
-  const bodyHtml = itemHtmls.length
-    ? `<div class="lead">${headerHtml}${itemHtmls[0]}</div>${itemHtmls.slice(1).join('\n')}`
-    : headerHtml;
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -211,11 +208,11 @@ function buildPrintHtml({
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  header { margin-bottom: 12pt; padding-bottom: 9pt; border-bottom: 1.5pt solid #16181d; break-after: avoid; page-break-after: avoid; }
-  .lead { break-inside: avoid; page-break-inside: avoid; }
+  .doc-head { margin: 0 0 10pt; padding-bottom: 8pt; border-bottom: 1.5pt solid #16181d; }
+  .item.first { padding-top: 0; }
   h1 { margin: 0; font-size: 21pt; letter-spacing: 0.02em; }
   .sub { margin-top: 5pt; font-size: 9pt; color: #666; }
-  .item { break-inside: avoid; page-break-inside: avoid; padding: 11pt 0 13pt; border-bottom: 1pt dashed #d5d7db; }
+  .item { padding: 11pt 0 13pt; border-bottom: 1pt dashed #d5d7db; orphans: 3; widows: 3; }
   .item:last-child { border-bottom: 0; }
   .no { margin: 0 0 5pt; font-size: 10pt; font-weight: 700; color: #333; }
   .meta-inline { font-weight: 400; font-size: 9pt; color: #7a7f87; }
@@ -228,7 +225,7 @@ function buildPrintHtml({
 </style>
 </head>
 <body>
-${bodyHtml}
+${itemHtmls.join('\n')}
 <footer>r7kb 错题本 · 仅打印所选题目</footer>
 <script>
   window.addEventListener('load', function () {
