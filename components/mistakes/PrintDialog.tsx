@@ -157,7 +157,7 @@ function buildPrintHtml({
   const explain = fontStack(explainFont, '"Kaiti SC", "KaiTi", serif');
   const printedAt = new Date().toLocaleString('zh-CN', { hour12: false });
 
-  const items = mistakes
+  const itemHtmls = mistakes
     .map((mistake, index) => {
       const meta = [
         mistake.subject ? escapeHtml(mistake.subject) : '',
@@ -182,8 +182,17 @@ function buildPrintHtml({
   ${answer}
   ${explanation}
 </section>`;
-    })
-    .join('\n');
+    });
+
+  const headerHtml = `<header>
+  <h1>错题本</h1>
+  <p class="sub">共 ${mistakes.length} 道 · 打印于 ${escapeHtml(printedAt)}${withAnswer ? ' · 含答案' : ''}${withExplanation ? ' · 含解析' : ''}</p>
+</header>`;
+
+  /* 标题与第一题绑在一起，避免标题单独留在上一页 */
+  const bodyHtml = itemHtmls.length
+    ? `<div class="lead">${headerHtml}${itemHtmls[0]}</div>${itemHtmls.slice(1).join('\n')}`
+    : headerHtml;
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -202,7 +211,8 @@ function buildPrintHtml({
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  header { margin-bottom: 14pt; padding-bottom: 9pt; border-bottom: 1.5pt solid #16181d; }
+  header { margin-bottom: 12pt; padding-bottom: 9pt; border-bottom: 1.5pt solid #16181d; break-after: avoid; page-break-after: avoid; }
+  .lead { break-inside: avoid; page-break-inside: avoid; }
   h1 { margin: 0; font-size: 21pt; letter-spacing: 0.02em; }
   .sub { margin-top: 5pt; font-size: 9pt; color: #666; }
   .item { break-inside: avoid; page-break-inside: avoid; padding: 11pt 0 13pt; border-bottom: 1pt dashed #d5d7db; }
@@ -218,11 +228,7 @@ function buildPrintHtml({
 </style>
 </head>
 <body>
-<header>
-  <h1>错题本</h1>
-  <p class="sub">共 ${mistakes.length} 道 · 打印于 ${escapeHtml(printedAt)}${withAnswer ? ' · 含答案' : ''}${withExplanation ? ' · 含解析' : ''}</p>
-</header>
-${items}
+${bodyHtml}
 <footer>r7kb 错题本 · 仅打印所选题目</footer>
 <script>
   window.addEventListener('load', function () {
